@@ -41,3 +41,19 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           NPM_CONFIG_PROVENANCE: "true"
+
+      - name: Append Full Changelog and NPM Diff to GitHub release
+        if: steps.changesets.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          PKG=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          TAG=$(gh release list --json tagName --jq "map(select(.tagName == \"v$VERSION\" or .tagName == \"$VERSION\"))[0].tagName")
+          PREV_TAG=$(gh release list --json tagName --jq "map(select(.tagName != \"$TAG\"))[0].tagName")
+          if [ -n "$TAG" ] && [ -n "$PREV_TAG" ]; then
+            gh release view "$TAG" --json body --jq .body > release-notes.md
+            printf '\n\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n\n**NPM Diff**: [%s...%s](https://npmfs.com/compare/%s/%s/%s/)\n' \
+              "$GITHUB_REPOSITORY" "$PREV_TAG" "$TAG" "$PREV_TAG" "$TAG" "$PKG" "${PREV_TAG#v}" "${TAG#v}" >> release-notes.md
+            gh release edit "$TAG" --notes-file release-notes.md
+          fi
