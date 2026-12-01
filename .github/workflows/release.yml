@@ -31,7 +31,7 @@ jobs:
 
       - name: Create release PR or publish to npm
         id: changesets
-        uses: changesets/action@v1 # v2 requires @changesets/cli v3
+        uses: changesets/action@v2 # v2 requires @changesets/cli v3
         with:
           version: yarn version-packages # changeset version && yarn install
           publish: yarn release # changeset publish (build runs via prepublishOnly)
